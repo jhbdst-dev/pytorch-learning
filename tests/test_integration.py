@@ -112,5 +112,5 @@ def test_main_integration():
     assert prediction.dtype == torch.float32
     assert torch.isfinite(prediction).all().item()
 
-    # 새 입력 9.0의 정답은 18.0: 예측이 정답에 가까운지 확인
-    assert torch.allclose(prediction, torch.tensor([[18.0]]), atol=1.0, rtol=0.0)
+    # 새 입력 [2.0, 3.0, 4.0]의 정답은 30.0
+    assert torch.allclose(prediction, torch.tensor([[30.0]]), atol=1.0, rtol=0.0)
