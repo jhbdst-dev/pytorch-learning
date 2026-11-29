@@ -3,10 +3,10 @@ from torch import nn
 
 class SimpleModel(nn.Module):
 
-    def __init__(self):
+    def __init__(self, in_features=1, out_features=1):
         super().__init__()
 
-        self.linear = nn.Linear(1, 1)
+        self.linear = nn.Linear(in_features, out_features)
 
     def forward(self, x):
         y_pred = self.linear(x)

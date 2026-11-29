@@ -159,3 +159,47 @@ def test_evaluate_raises_on_empty_dataloader():
         evaluate(model, dataloader, criterion)
 
     
+def test_evaluate_multi_feature_average_loss():
+
+    # 1. 입력 데이터 생성
+    x = torch.tensor([
+        [1.0, 2.0, 3.0],
+        [2.0, 1.0, 4.0],
+        [3.0, 4.0, 1.0]
+    ], dtype=torch.float32)
+
+    # 2. 정답 데이터 생성
+    x1 = x[:, 0:1]
+    x2 = x[:, 1:2]
+    x3 = x[:, 2:3]
+
+    y = 2 * x1 + 3 * x2 + 4 * x3 + 1
+
+    # 3. Dataset / DataLoader 생성
+    dataset = MyDataset(x, y)
+
+    dataloader = create_dataloader(
+        dataset,
+        batch_size=2,
+        shuffle=False
+    )
+
+    # 4. 모델 생성
+    model = SimpleModel(in_features=3)
+
+    # 5. weight / bias 직접 설정
+    with torch.no_grad():
+        model.linear.weight.fill_(1.0)
+        model.linear.bias.fill_(0.0)
+
+    # 6. Loss Function 생성
+    criterion = create_loss_function()
+
+    # 7. evaluate() 실행
+    actual_loss = evaluate(model, dataloader, criterion)
+
+    # 8. 예상 손실 설정
+    expected_loss = 739 / 3
+
+    # 9. 실제 손실과 예상 손실 비교
+    assert actual_loss == pytest.approx(expected_loss)

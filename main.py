@@ -14,11 +14,19 @@ def main():
     torch.manual_seed(42)
 
     # 1: 데이터 생성
-    x = torch.tensor(
-        [[1.0], [2.0], [3.0], [4.0], [5.0]],
-        dtype=torch.float32
-    )
-    y = 2 * x
+    x = torch.tensor([
+        [1.0, 2.0, 3.0],
+        [2.0, 1.0, 4.0],
+        [3.0, 4.0, 1.0],
+        [4.0, 3.0, 2.0],
+        [5.0, 1.0, 3.0]
+    ], dtype=torch.float32)
+
+    x1 = x[:, 0:1]
+    x2 = x[:, 1:2]
+    x3 = x[:, 2:3]
+
+    y = 2 * x1 + 3 * x2 + 4 * x3 + 1
 
     # 2: Dataset / DataLoader 생성
     dataset = MyDataset(x, y)
@@ -29,7 +37,7 @@ def main():
     )
 
     # 3: Model / Loss / Optimizer 생성
-    model = SimpleModel()
+    model = SimpleModel(in_features=3)
     criterion = create_loss_function()
     optimizer = create_optimizer(model)
 
@@ -41,12 +49,17 @@ def main():
         print(epoch + 1, train_loss)
 
     # 5: 평가
-    eval_x = torch.tensor(
-        [[6.0], [7.0], [8.0]],
-        dtype=torch.float32
-    )
+    eval_x = torch.tensor([
+        [2.0, 3.0, 1.0],
+        [3.0, 1.0, 2.0],
+        [4.0, 2.0, 3.0]
+    ], dtype=torch.float32)
 
-    eval_y = 2 * eval_x
+    eval_x1 = eval_x[:, 0:1]
+    eval_x2 = eval_x[:, 1:2]
+    eval_x3 = eval_x[:, 2:3]
+
+    eval_y = 2 * eval_x1 + 3 * eval_x2 + 4 * eval_x3 + 1
 
     eval_dataset = MyDataset(eval_x, eval_y)
     eval_loader = create_dataloader(
@@ -65,7 +78,7 @@ def main():
 
     # 6: 새로운 데이터 예측
     new_x = torch.tensor(
-        [[9.0]],
+        [[2.0, 3.0, 4.0]],
         dtype=torch.float32
     )
 
@@ -82,8 +95,8 @@ def main():
     # 7-2: prediction의 dtype 검증
     assert prediction.dtype == torch.float32
 
-    # 7-3: 입력 데이터와 정답 데이터의 Shape 일치 검증
-    assert x.shape == y.shape
+    # 7-3: 입력 데이터와 정답 데이터의 샘플 수 일치 검증
+    assert x.shape[0] == y.shape[0]
 
     # 7-4: 입력 데이터와 정답 데이터의 dtype 일치 검증
     assert x.dtype == y.dtype

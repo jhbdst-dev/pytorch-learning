@@ -19,6 +19,6 @@ def evaluate(model, dataloader, criterion):
     if num_samples == 0:
         raise ValueError("Evaluation DataLoader is empty")
 
-    abg_loss = total_loss / num_samples
+    avg_loss = total_loss / num_samples
 
-    return abg_loss
+    return avg_loss
