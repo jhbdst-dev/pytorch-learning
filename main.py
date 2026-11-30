@@ -26,7 +26,10 @@ def main():
     x2 = x[:, 1:2]
     x3 = x[:, 2:3]
 
-    y = 2 * x1 + 3 * x2 + 4 * x3 + 1
+    y1 = 2 * x1 + 3 * x2 + 4 * x3 + 1
+    y2 = 3 * x1 + 2 * x2 + x3 + 2
+
+    y = torch.cat((y1, y2), dim=1)
 
     # 2: Dataset / DataLoader 생성
     dataset = MyDataset(x, y)
@@ -37,7 +40,7 @@ def main():
     )
 
     # 3: Model / Loss / Optimizer 생성
-    model = SimpleModel(in_features=3)
+    model = SimpleModel(in_features=3, out_features=2)
     criterion = create_loss_function()
     optimizer = create_optimizer(model)
 
@@ -59,7 +62,10 @@ def main():
     eval_x2 = eval_x[:, 1:2]
     eval_x3 = eval_x[:, 2:3]
 
-    eval_y = 2 * eval_x1 + 3 * eval_x2 + 4 * eval_x3 + 1
+    eval_y1 = 2 * eval_x1 + 3 * eval_x2 + 4 * eval_x3 + 1
+    eval_y2 = 3 * eval_x1 + 2 * eval_x2 + eval_x3 + 2
+
+    eval_y = torch.cat((eval_y1, eval_y2), dim=1)
 
     eval_dataset = MyDataset(eval_x, eval_y)
     eval_loader = create_dataloader(
@@ -89,8 +95,17 @@ def main():
 
     print("Prediction:", prediction)
 
-    # 7-1: prediction의 Shape 검증
-    assert prediction.shape == (1, 1)
+    # 7-1: Tensor Shape 검증
+    assert x.shape == (5, 3)
+    assert y.shape == (5, 2)
+
+    assert model.linear.weight.shape == (2, 3)
+    assert model.linear.bias.shape == (2,)
+
+    assert eval_x.shape == (3, 3)
+    assert eval_y.shape == (3, 2)
+
+    assert prediction.shape == (1, 2)
 
     # 7-2: prediction의 dtype 검증
     assert prediction.dtype == torch.float32
