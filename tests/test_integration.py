@@ -94,23 +94,98 @@ def test_evaluation_after_training():
 
 
 def test_main_integration():
-    # 학습 -> 별도 데이터 평가 -> 새 데이터 예측의 전체 실행을 검증한다.
+    # 학습 → 평가 → 다중 출력 예측 검증
     result = main()
 
-    train_loss = torch.as_tensor(result["train_loss"])
-    eval_loss = torch.as_tensor(result["eval_loss"])
+    train_loss = torch.as_tensor(
+        result["train_loss"]
+    )
+
+    eval_loss = torch.as_tensor(
+        result["eval_loss"]
+    )
+
     prediction = result["prediction"]
 
+    # 손실값 검증
     assert train_loss.ndim == 0
     assert eval_loss.ndim == 0
+
     assert torch.isfinite(train_loss).item()
     assert torch.isfinite(eval_loss).item()
-    assert train_loss.item() >= 0
-    assert eval_loss.item() >= 0
 
-    assert prediction.shape == (1, 1)
+    assert train_loss.item() >= 0
+    assert 0 <= eval_loss.item() < 0.1
+
+    # 예측 결과 검증
+    assert prediction.shape == (1, 2)
     assert prediction.dtype == torch.float32
     assert torch.isfinite(prediction).all().item()
 
-    # 새 입력 [2.0, 3.0, 4.0]의 정답은 30.0
-    assert torch.allclose(prediction, torch.tensor([[30.0]]), atol=1.0, rtol=0.0)
+    # 다중 출력 정답
+    expected = torch.tensor(
+        [[30.0, 18.0]],
+        dtype=torch.float32
+    )
+
+    assert torch.allclose(
+        prediction,
+        expected,
+        atol=1.0,
+        rtol=0.0
+    )
+
+
+def test_multi_output_training_loss_decreases():
+    torch.manual_seed(42)
+
+    x = torch.tensor([
+        [1.0, 2.0, 3.0],
+        [2.0, 1.0, 4.0],
+        [3.0, 4.0, 1.0],
+        [4.0, 3.0, 2.0],
+        [5.0, 1.0, 3.0]
+    ], dtype=torch.float32)
+
+    x1 = x[:, 0:1]
+    x2 = x[:, 1:2]
+    x3 = x[:, 2:3]
+
+    y1 = 2 * x1 + 3 * x2 + 4 * x3 + 1
+    y2 = 3 * x1 + 2 * x2 + x3 + 2
+
+    y = torch.cat((y1, y2), dim=1)
+
+    dataset = MyDataset(x, y)
+
+    dataloader = create_dataloader(
+        dataset,
+        batch_size=2,
+        shuffle=False
+    )
+
+    model = SimpleModel(
+        in_features=3,
+        out_features=2
+    )
+
+    criterion = create_loss_function()
+    optimizer = create_optimizer(model)
+
+    first_loss = train_one_epoch(
+        model,
+        dataloader,
+        criterion,
+        optimizer
+    )
+
+    for epoch in range(199):
+        last_loss = train_one_epoch(
+            model,
+            dataloader,
+            criterion,
+            optimizer
+        )
+
+    assert first_loss > last_loss
+    assert last_loss < 0.01

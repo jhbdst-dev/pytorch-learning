@@ -131,3 +131,86 @@ def test_model_multi_feature_dataloader():
 
     # 8. 전체 Batch 개수 검증
     assert batch_count == 3
+
+
+def test_model_multi_output_shape():
+    model = SimpleModel(
+        in_features=3,
+        out_features=2
+    )
+
+    x = torch.tensor([
+        [1.0, 2.0, 3.0],
+        [4.0, 5.0, 6.0],
+        [7.0, 8.0, 9.0],
+        [2.0, 4.0, 6.0]
+    ], dtype=torch.float32)
+
+    y_pred = model(x)
+
+    assert y_pred.shape == (4, 2)
+    assert y_pred.dtype == torch.float32
+
+
+def test_model_multi_output_parameters():
+    model = SimpleModel(
+        in_features=3,
+        out_features=2
+    )
+
+    weight = model.linear.weight
+    bias = model.linear.bias
+
+    assert weight.shape == (2, 3)
+    assert bias.shape == (2,)
+
+    assert weight.numel() + bias.numel() == 8
+
+
+def test_model_multi_output_dataloader():
+    x = torch.tensor([
+        [1.0, 2.0, 3.0],
+        [2.0, 1.0, 4.0],
+        [3.0, 4.0, 1.0],
+        [4.0, 3.0, 2.0],
+        [5.0, 1.0, 3.0]
+    ], dtype=torch.float32)
+
+    x1 = x[:, 0:1]
+    x2 = x[:, 1:2]
+    x3 = x[:, 2:3]
+
+    y1 = 2 * x1 + 3 * x2 + 4 * x3 + 1
+    y2 = 3 * x1 + 2 * x2 + x3 + 2
+
+    y = torch.cat((y1, y2), dim=1)
+
+    dataset = MyDataset(x, y)
+
+    dataloader = create_dataloader(
+        dataset,
+        batch_size=2,
+        shuffle=False,
+        drop_last=False
+    )
+
+    model = SimpleModel(
+        in_features=3,
+        out_features=2
+    )
+
+    batch_count = 0
+    num_samples = 0
+
+    for batch_x, batch_y in dataloader:
+        y_pred = model(batch_x)
+
+        assert batch_x.shape[1] == 3
+        assert batch_y.shape[1] == 2
+        assert y_pred.shape == batch_y.shape
+
+        batch_count += 1
+        num_samples += batch_x.shape[0]
+
+    assert batch_count == 3
+    assert num_samples == 5
